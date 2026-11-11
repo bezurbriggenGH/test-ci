@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Escala de Razonamiento General</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one centered column (max 760px) like a test booklet; sticky bar with part, item and timer */
+:root{
+  --bg:#F4F5F8; --surface:#FFFFFF; --ink:#141821; --muted:#596074; --line:#D9DCE4;
+  --accent:#2C45C4; --accent-soft:#E5E9FB; --cell:#FFFFFF; --mid:#A3A9B8;
+  --good:#1C7A4B; --bad:#B3352E; --warn:#9A6200;
+  --f-display:'Space Grotesk', system-ui, sans-serif;
+  --f-body:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1117; --surface:#161A22; --ink:#E6E9F0; --muted:#98A0B3; --line:#2A303C;
+  --accent:#8FA3FF; --accent-soft:#1D2440; --cell:#161A22; --mid:#5E6678;
+  --good:#5CC48E; --bad:#F27B71; --warn:#E2AF4A; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E1117; --surface:#161A22; --ink:#E6E9F0; --muted:#98A0B3; --line:#2A303C;
+  --accent:#8FA3FF; --accent-soft:#1D2440; --cell:#161A22; --mid:#5E6678;
+  --good:#5CC48E; --bad:#F27B71; --warn:#E2AF4A; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:760px;margin:0 auto;padding-block:28px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(30px,6vw,44px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:24px;font-weight:600}
+h3{font-size:17px;font-weight:600}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack-lg{display:flex;flex-direction:column;gap:28px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:620px){.parts{grid-template-columns:1fr}}
+.part{border-top:3px solid var(--accent);background:var(--surface);padding:14px 16px;border-radius:0 0 8px 8px;display:flex;flex-direction:column;gap:4px}
+.part .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.part .meta{font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+ul.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.btn{font:600 15px var(--f-body);border-radius:8px;padding:12px 20px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.opt:focus-visible,.dot:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+
+/* sticky test bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{max-width:760px;margin:0 auto;padding-block:10px;display:flex;gap:12px;align-items:center;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar .title{font-family:var(--f-display);font-weight:600;font-size:15px}
+.bar .count{font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.timer{font-family:var(--f-mono);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.timer.low{background:var(--bad);color:var(--surface)}
+.track{height:3px;background:var(--line)}
+.track>div{height:3px;background:var(--accent);transition:width .3s}
+
+/* matrix */
+.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:390px;width:100%;margin:0 auto;border:2px solid var(--ink);background:var(--cell)}
+.matrix .cell{aspect-ratio:1;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.matrix .cell svg{width:88%;height:88%}
+.matrix .q{font-family:var(--f-display);font-size:40px;font-weight:700;color:var(--accent);background:var(--accent-soft)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:520px;width:100%;margin:0 auto}
+.opt{position:relative;aspect-ratio:1;background:var(--cell);border:2px solid var(--line);border-radius:8px;cursor:pointer;padding:6px;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.opt svg{width:100%;height:100%}
+.opt:hover{border-color:var(--accent)}
+.opt.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.opt.right{border-color:var(--good)}
+.opt.wrong{border-color:var(--bad)}
+.opt .k{position:absolute;top:3px;left:6px;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.sh{stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round}
+.f-none{fill:var(--cell)} .f-grey{fill:var(--mid)} .f-solid{fill:var(--ink)}
+
+/* series & analogies */
+.seq{font-family:var(--f-mono);font-size:clamp(22px,5.5vw,32px);font-weight:600;text-align:center;font-variant-numeric:tabular-nums;word-spacing:.15em;overflow-wrap:anywhere}
+.seq .q{color:var(--accent)}
+.answer-in{font:600 26px var(--f-mono);width:180px;max-width:100%;text-align:center;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.stem{font-family:var(--f-display);font-size:clamp(20px,4.8vw,27px);font-weight:500;text-align:center;line-height:1.4}
+.stem b{font-weight:700}
+.stem .blank{display:inline-block;min-width:90px;border-bottom:3px solid var(--accent);color:var(--accent)}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:620px;margin:0 auto;width:100%}
+.word{font:500 17px var(--f-body);padding:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:baseline}
+.word .k{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.word:hover{border-color:var(--accent)}
+.word.sel{border-color:var(--accent);background:var(--accent-soft)}
+.word.right{border-color:var(--good)} .word.wrong{border-color:var(--bad)}
+
+.dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.dot{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--surface);font:500 12px var(--f-mono);color:var(--muted);cursor:pointer;padding:0}
+.dot.done{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-soft)}
+.dot.cur{border:2px solid var(--accent);color:var(--ink)}
+.confirm{border:1px solid var(--warn);background:var(--surface);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.feedback{font-size:15px;padding:12px 14px;border-radius:8px;background:var(--accent-soft)}
+
+/* results */
+.score{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+@media (max-width:560px){.score{grid-template-columns:1fr}}
+.iq{font-family:var(--f-display);font-weight:700;font-size:clamp(72px,18vw,112px);line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.chip{display:inline-block;font:600 13px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:560px){.kv{grid-template-columns:1fr}}
+.kv>div{display:flex;flex-direction:column;gap:2px}
+.kv .v{font:600 20px var(--f-mono);font-variant-numeric:tabular-nums}
+.kv .l{font-size:13px;color:var(--muted)}
+.curve{width:100%;height:auto;display:block}
+.curve .axis{fill:var(--muted);font:500 12px var(--f-mono)}
+.sub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.sub .name{font-weight:600}
+.sub .val{font:600 18px var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.sub .meterwrap{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;position:relative}
+.sub .meter{height:8px;border-radius:4px;background:var(--accent)}
+.sub .detail{grid-column:1/-1;font-size:13px;color:var(--muted);margin-bottom:10px}
+details summary{cursor:pointer;font-weight:600}
+.review{width:100%;border-collapse:collapse;font-size:14px}
+.review td,.review th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.review th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.ok{color:var(--good);font-weight:600} .ko{color:var(--bad);font-weight:600}
+.tablewrap{overflow-x:auto}
+.note{font-size:14px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* ---------- figure drawing ---------- */
+const SZ={s:0.55,m:0.78,l:1};
+const BASE={1:30,2:17,3:16,4:16,5:12.5};
+const POS={1:[[50,50]],2:[[29,50],[71,50]],3:[[50,29],[28,70],[72,70]],4:[[30,30],[70,30],[30,70],[70,70]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]]};
+const f1=n=>n.toFixed(1);
+function ring(cx,cy,n,rad,start){const a=[];for(let i=0;i<n;i++){const t=(start+i*360/n)*Math.PI/180;a.push([cx+rad*Math.cos(t),cy+rad*Math.sin(t)])}return a}
+const poly=p=>p.map(q=>f1(q[0])+','+f1(q[1])).join(' ');
+function shapeEl(sh,cx,cy,R,fill){
+  const c=`class="sh f-${fill}"`;
+  switch(sh){
+    case 'circle': return `<circle ${c} cx="${cx}" cy="${cy}" r="${f1(R*0.95)}"/>`;
+    case 'square': {const h=R*0.85;return `<rect ${c} x="${f1(cx-h)}" y="${f1(cy-h)}" width="${f1(2*h)}" height="${f1(2*h)}"/>`}
+    case 'triangle': return `<polygon ${c} points="${poly(ring(cx,cy+R*0.18,3,R*1.15,-90))}"/>`;
+    case 'diamond': return `<polygon ${c} points="${poly(ring(cx,cy,4,R*1.1,-90))}"/>`;
+    case 'hexagon': return `<polygon ${c} points="${poly(ring(cx,cy,6,R,0))}"/>`;
+    case 'star': {const p=[];for(let i=0;i<10;i++){const rr=i%2?R*0.48:R*1.15;const t=(-90+i*36)*Math.PI/180;p.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)])}return `<polygon ${c} points="${poly(p)}"/>`}
+  }
+}
+function cellSVG(a){
+  const R=BASE[a.count]*SZ[a.size];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${POS[a.count].map(p=>shapeEl(a.shape,p[0],p[1],R,a.fill)).join('')}</svg>`;
+}
+
+/* ---------- matrix rules ---------- */
+const C=v=>({t:'c',v}), ROW=(...v)=>({t:'row',v}), COL=(...v)=>({t:'col',v}),
+      L=(...v)=>({t:'L',v}), L2=(...v)=>({t:'L2',v}), ADD={t:'add',base:1}, SUM=(a,b)=>({t:'sum',a,b});
+function rule(R,r,c){
+  switch(R.t){
+    case 'c': return R.v;
+    case 'row': return R.v[r];
+    case 'col': return R.v[c];
+    case 'L': return R.v[(r+c)%3];
+    case 'L2': return R.v[(r+2*c)%3];
+    case 'add': return R.base+r+c;
+    case 'sum': return c===0?R.a[r]:c===1?R.b[r]:R.a[r]+R.b[r];
+  }
+}
+const KEYS=['shape','count','fill','size'];
+function attrsAt(it,r,c){const o={};KEYS.forEach(k=>o[k]=rule(it[k],r,c));return o}
+function alts(it,k,ans){
+  const R=it[k];
+  if(R.v&&Array.isArray(R.v)) return R.v.filter(x=>x!==ans);
+  if(R.t==='c'){
+    if(k==='shape') return ['circle','square','triangle','diamond'].filter(x=>x!==ans).slice(0,2);
+    if(k==='fill') return ['none','grey','solid'].filter(x=>x!==ans);
+    if(k==='size') return ['s','m','l'].filter(x=>x!==ans);
+    if(k==='count') return [ans-1,ans+1,ans+2].filter(x=>x>=1&&x<=5).slice(0,2);
+  }
+  return [ans-1,ans+1,ans+2].filter(x=>x>=1&&x<=5);
+}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const KEY=a=>[a.shape,a.count,a.fill,a.size].join('|');
+function buildMatrix(it,seed){
+  const r=rng(seed);
+  const grid=[0,1,2].map(i=>[0,1,2].map(j=>attrsAt(it,i,j)));
+  const ans=grid[2][2];
+  const vary=KEYS.filter(k=>it[k].t!=='c');
+  const copies=[[2,1],[1,2],[2,0],[0,2],[1,1]].map(([i,j])=>grid[i][j]);
+  const sV=[],sC=[],dbl=[];
+  KEYS.forEach(k=>alts(it,k,ans[k]).forEach(v=>(vary.includes(k)?sV:sC).push({...ans,[k]:v})));
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+    const a=KEYS[i],b=KEYS[j]; if(!vary.includes(a)&&!vary.includes(b))continue;
+    alts(it,a,ans[a]).forEach(va=>alts(it,b,ans[b]).forEach(vb=>dbl.push({...ans,[a]:va,[b]:vb})));
+  }
+  const chosen=[],seen=new Set([KEY(ans)]);
+  const take=(list,n)=>{for(const x of shuffle(list,r)){if(n<=0||chosen.length>=7)break;const k=KEY(x);if(!seen.has(k)){seen.add(k);chosen.push(x);n--}}};
+  take(copies,2);take(sV,3);take(dbl,2);take([...sV,...dbl,...sC,...copies],7);
+  const pos=Math.floor(r()*8);const opts=chosen.slice();opts.splice(pos,0,ans);
+  return {grid,opts,correct:pos};
+}
+
+/* ---------- item bank ----------
+   b = dificultad estimada en unidades de desviación estándar de la población adulta (0 = promedio). */
+const MAT=[
+  {b:-2.6, shape:ROW('circle','square','triangle'), count:C(1), fill:C('solid'), size:C('l')},
+  {b:-2.2, shape:C('square'), count:COL(1,2,3), fill:C('none'), size:C('l')},
+  {b:-1.7, shape:ROW('circle','triangle','diamond'), count:C(1), fill:COL('none','grey','solid'), size:C('l')},
+  {b:-1.3, shape:L('circle','square','triangle'), count:C(1), fill:C('solid'), size:C('l')},
+  {b:-0.9, shape:ROW('diamond','circle','hexagon'), count:L(1,2,3), fill:C('none'), size:C('l')},
+  {b:-0.6, shape:L('triangle','circle','square'), count:C(1), fill:C('grey'), size:COL('s','m','l')},
+  {b:-0.3, shape:C('circle'), count:ADD, fill:L('none','grey','solid'), size:C('l')},
+  {b:0.0,  shape:L('square','hexagon','triangle'), count:C(1), fill:L2('solid','none','grey'), size:C('l')},
+  {b:0.3,  shape:L('circle','diamond','star'), count:L2(1,2,3), fill:ROW('grey','solid','none'), size:C('l')},
+  {b:0.6,  shape:L2('triangle','square','circle'), count:C(1), fill:L('none','solid','grey'), size:COL('l','m','s')},
+  {b:0.9,  shape:L('hexagon','circle','diamond'), count:ADD, fill:L2('grey','none','solid'), size:C('l')},
+  {b:1.3,  shape:L('star','square','circle'), count:L2(3,1,2), fill:COL('none','solid','grey'), size:ROW('s','l','m')},
+  {b:1.6,  shape:L2('diamond','triangle','hexagon'), count:L(2,3,1), fill:ROW('solid','none','grey'), size:COL('m','l','s')},
+  {b:1.9,  shape:L2('star','hexagon','square'), count:ADD, fill:L('grey','solid','none'), size:COL('m','s','l')},
+  {b:2.2,  shape:L('circle','triangle','square'), count:SUM([1,2,2],[2,2,1]), fill:L2('none','grey','solid'), size:C('l')},
+  {b:2.5,  shape:L2('hexagon','star','diamond'), count:SUM([2,1,3],[1,3,1]), fill:L('solid','none','grey'), size:ROW('m','l','s')},
+];
+MAT.forEach((it,i)=>{it.id='m'+(i+1);it.built=buildMatrix(it,1000+i*7919)});
+
+const SER=[
+  {b:-2.2, seq:[3,6,12,24], ans:48},
+  {b:-1.6, seq:[1,4,9,16,25], ans:36},
+  {b:-1.4, seq:[81,27,9,3], ans:1},
+  {b:-1.2, seq:[2,3,5,8,12], ans:17},
+  {b:-0.8, seq:[16,15,13,10,6], ans:1},
+  {b:-0.5, seq:[7,10,8,11,9,12], ans:10},
+  {b:0.0,  seq:[2,6,12,20,30], ans:42},
+  {b:0.4,  seq:[3,5,9,17,33], ans:65},
+  {b:0.7,  seq:[1,2,6,24,120], ans:720},
+  {b:0.8,  seq:[10,8,11,7,12,6], ans:13},
+  {b:0.9,  seq:[1,3,4,7,11,18], ans:29},
+  {b:1.2,  seq:[1,2,5,14,41], ans:122},
+  {b:1.5,  seq:[1,4,3,16,5,36,7], ans:64},
+  {b:2.0,  seq:[2,3,6,18,108], ans:1944},
+  {b:2.3,  seq:[2,12,36,80,150], ans:252},
+];
+SER.forEach((it,i)=>it.id='s'+(i+1));
+
+const ANA=[
+  {b:-2.5, a:['Pájaro','volar','pez'], o:['nadar','agua','aleta','escama','río']},
+  {b:-2.0, a:['Guante','mano','calcetín'], o:['pie','zapato','pierna','lana','dedo']},
+  {b:-1.8, a:['Hambre','comer','sed'], o:['beber','agua','sudar','dormir','calor']},
+  {b:-1.5, a:['Médico','hospital','maestro'], o:['escuela','libro','alumno','enseñar','tiza']},
+  {b:-1.0, a:['Semilla','árbol','huevo'], o:['ave','nido','cáscara','yema','desayuno']},
+  {b:-0.6, a:['Escultor','mármol','alfarero'], o:['arcilla','horno','vasija','torno','pincel']},
+  {b:-0.5, a:['Cronómetro','tiempo','termómetro'], o:['temperatura','fiebre','mercurio','clima','invierno']},
+  {b:-0.4, a:['Agua','tubería','sangre'], o:['vena','corazón','rojo','cuerpo','herida']},
+  {b:0.0,  a:['Miope','vista','sordo'], o:['oído','sonido','música','oreja','silencio']},
+  {b:0.2,  a:['Prólogo','epílogo','amanecer'], o:['atardecer','luna','mediodía','sol','aurora']},
+  {b:0.5,  a:['Efímero','duradero','escaso'], o:['abundante','raro','breve','pobre','mínimo']},
+  {b:0.7,  a:['Mitigar','agravar','elogiar'], o:['criticar','alabar','premiar','ignorar','agradecer']},
+  {b:0.9,  a:['Arquitecto','plano','compositor'], o:['partitura','piano','melodía','orquesta','concierto']},
+  {b:1.2,  a:['Odómetro','distancia','anemómetro'], o:['velocidad del viento','presión del aire','lluvia','humedad','altitud']},
+  {b:1.4,  a:['Pródigo','avaro','locuaz'], o:['taciturno','charlatán','generoso','sabio','nervioso']},
+  {b:2.0,  a:['Inefable','palabras','inconmensurable'], o:['medida','tamaño','infinito','número','valor']},
+];
+ANA.forEach((it,i)=>{it.id='a'+(i+1);it.ans=it.o[0];it.opts=shuffle(it.o,rng(500+i*131))});
+
+const SECTIONS=[
+  {id:'mat',kind:'matrix',title:'Matrices',sub:'Razonamiento fluido no verbal',min:15,a:1.2,c:1/8,items:MAT,
+   how:'Cada tablero de 3 × 3 sigue reglas que cambian por filas, columnas o diagonales: la forma, la cantidad, el relleno o el tamaño de las figuras. Elige la opción que completa la casilla vacía.',
+   practice:{shape:COL('circle','square','triangle'),count:C(2),fill:C('none'),size:C('l')},
+   why:'En cada fila la forma cambia de izquierda a derecha: círculo, cuadrado, triángulo. Todas tienen dos figuras sin relleno. Falta un par de triángulos vacíos.'},
+  {id:'ser',kind:'series',title:'Series numéricas',sub:'Razonamiento cuantitativo',min:12,a:1.1,c:0,items:SER,
+   how:'Escribe el número que sigue en cada serie. Puedes usar papel y lápiz, pero no calculadora.',
+   practice:{seq:[5,10,15,20],ans:25},
+   why:'Cada número suma 5 al anterior: 20 + 5 = 25.'},
+  {id:'ana',kind:'analogy',title:'Analogías verbales',sub:'Razonamiento verbal',min:7,a:1.0,c:1/5,items:ANA,
+   how:'Encuentra la palabra que tiene con la tercera la misma relación que la segunda tiene con la primera.',
+   practice:{a:['Día','noche','blanco'],opts:['gris','negro','luz','nieve','color'],ans:'negro'},
+   why:'Noche es lo opuesto de día; lo opuesto de blanco es negro.'},
+];
+SECTIONS[0].practice.built=buildMatrix(SECTIONS[0].practice,42);
+const TOTAL_ITEMS=SECTIONS.reduce((n,s)=>n+s.items.length,0);
+const TOTAL_MIN=SECTIONS.reduce((n,s)=>n+s.min,0);
+
+/* ---------- state ---------- */
+const STORE='erg-state-v1';
+function fresh(){return {phase:'intro',sec:0,idx:0,ans:{},end:null,used:{},confirm:false,pr:null}}
+let S=(()=>{try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&x.phase)return x}catch(e){}return fresh()})();
+function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}}
+const app=document.getElementById('app');
+let tick=null;
+
+function isCorrect(sec,it){
+  const v=S.ans[it.id]; if(v==null||v==='')return false;
+  if(sec.kind==='matrix')return v===it.built.correct;
+  if(sec.kind==='series'){const n=Number(String(v).replace(/[\s.,]/g,''));return n===it.ans}
+  return v===it.ans;
+}
+
+/* ---------- scoring: 3-parameter IRT, EAP estimate ---------- */
+function eap(rs){
+  let sw=0,sm=0,ss=0;const pts=[];
+  for(let t=-4;t<=4.0001;t+=0.02){
+    let lp=-t*t/2;
+    for(const x of rs){const p=x.c+(1-x.c)/(1+Math.exp(-1.7*x.a*(t-x.b)));lp+=Math.log(x.ok?p:1-p)}
+    pts.push([t,lp]);
+  }
+  const mx=Math.max(...pts.map(p=>p[1]));
+  for(const [t,lp] of pts){const w=Math.exp(lp-mx);sw+=w;sm+=w*t}
+  const m=sm/sw;for(const [t,lp] of pts){const w=Math.exp(lp-mx);ss+=w*(t-m)**2}
+  return {theta:m,se:Math.sqrt(ss/sw)};
+}
+function phi(z){const t=1/(1+0.2316419*Math.abs(z));const d=0.3989423*Math.exp(-z*z/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function label(iq){
+  if(iq>=130)return 'Muy superior';if(iq>=120)return 'Superior';if(iq>=110)return 'Medio alto';
+  if(iq>=90)return 'Medio';if(iq>=80)return 'Medio bajo';if(iq>=70)return 'Limítrofe';return 'Bajo';
+}
+function score(){
+  let all=[];
+  const per=SECTIONS.map(s=>{
+    const rs=s.items.map(it=>({b:it.b,a:s.a,c:s.c,ok:isCorrect(s,it)}));
+    all=all.concat(rs);
+    return {s,est:eap(rs),n:rs.filter(x=>x.ok).length,tot:rs.length};
+  });
+  return {est:eap(all),per,n:all.filter(x=>x.ok).length};
+}
+
+/* ---------- navigation ---------- */
+function startSection(){S.phase='test';S.idx=0;S.confirm=false;S.end=Date.now()+SECTIONS[S.sec].min*60000;S.startAt=Date.now();save();render()}
+function finishSection(){
+  const s=SECTIONS[S.sec];
+  S.used[s.id]=Math.min(s.min*60000,Date.now()-(S.startAt||Date.now()));
+  S.sec++;S.idx=0;S.confirm=false;S.pr=null;S.end=null;
+  S.phase=S.sec>=SECTIONS.length?'results':'secIntro';
+  save();render();window.scrollTo(0,0);
+}
+function go(i){const s=SECTIONS[S.sec];S.idx=Math.max(0,Math.min(s.items.length-1,i));S.confirm=false;save();render()}
+function answer(v,adv){
+  const s=SECTIONS[S.sec];S.ans[s.items[S.idx].id]=v;save();render();
+  if(adv&&S.idx<s.items.length-1)setTimeout(()=>{if(S.phase==='test')go(S.idx+1)},220);
+}
+function fmt(ms){ms=Math.max(0,ms);const t=Math.ceil(ms/1000);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function startTick(){
+  clearInterval(tick);
+  tick=setInterval(()=>{
+    if(S.phase!=='test'){clearInterval(tick);return}
+    const left=S.end-Date.now();const el=document.getElementById('timer');
+    if(el){el.textContent=fmt(left);el.classList.toggle('low',left<60000)}
+    if(left<=0){clearInterval(tick);finishSection()}
+  },500);
+}
+
+/* ---------- views ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function viewIntro(){
+  const resume=Object.keys(S.ans).length>0;
+  return `<div class="wrap stack-lg">
+    <div class="stack">
+      <span class="eyebrow">Protocolo de evaluación cognitiva</span>
+      <h1>Escala de Razonamiento General</h1>
+      <p class="muted" style="max-width:62ch">Un test de ${TOTAL_ITEMS} preguntas en tres partes, construido con los mismos principios que usan las pruebas profesionales de CI: problemas de dificultad creciente, tiempo límite por parte y una puntuación calculada con teoría de respuesta al ítem. Al final obtienes un CI estimado con su margen de error.</p>
+    </div>
+    <div class="parts">
+      ${SECTIONS.map((s,i)=>`<div class="part"><span class="num">Parte ${i+1}</span><h3>${s.title}</h3><span class="muted" style="font-size:14px">${s.sub}</span><span class="meta">${s.items.length} preguntas · ${s.min} min</span></div>`).join('')}
+    </div>
+    <div class="panel stack">
+      <h3>Antes de empezar</h3>
+      <ul class="rules">
+        <li>Necesitas unos ${TOTAL_MIN} minutos seguidos, en un lugar tranquilo y sin interrupciones.</li>
+        <li>Puedes usar papel y lápiz. No uses calculadora, buscadores ni ayuda de otra persona: el resultado solo sirve si lo haces solo.</li>
+        <li>Las preguntas van de fáciles a muy difíciles. Es normal no saber resolver las últimas.</li>
+        <li>Cada parte tiene su propio reloj. Si se acaba el tiempo, la parte se cierra sola y lo que quedó sin responder cuenta como error, así que si dudas, responde igual.</li>
+        <li>Dentro de cada parte puedes volver atrás y cambiar respuestas.</li>
+      </ul>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="go">${resume?'Continuar donde quedé':'Comenzar el test'}</button>
+      ${resume?'<button class="btn" id="reset">Empezar de cero</button>':''}
+    </div>
+    ${aboutBlock()}
+  </div>`;
+}
+
+function aboutBlock(){
+  return `<div class="panel stack">
+    <h3>Qué tan exacto es este test</h3>
+    <p class="note">Los tests más precisos que existen, como la WAIS-5 o el Stanford-Binet 5, los aplica un psicólogo en persona durante 1 a 2 horas y comparan tu rendimiento con una muestra representativa de miles de personas. Ningún test online puede igualar eso.</p>
+    <p class="note">Este test usa los tipos de tarea que más se relacionan con el factor general de inteligencia (g): matrices al estilo de las de Raven, series numéricas y analogías verbales. La dificultad de cada pregunta está estimada a partir de cómo funcionan preguntas parecidas en la literatura, no medida en una muestra normativa propia. Por eso el resultado es una estimación razonable, con un margen de error de varios puntos, y no un diagnóstico.</p>
+  </div>`;
+}
+
+function viewSecIntro(){
+  const s=SECTIONS[S.sec];const p=s.practice;const pr=S.pr;
+  let body='';
+  if(s.kind==='matrix'){
+    body=matrixHTML(p.built.grid)+`<div class="opts">${p.built.opts.map((o,i)=>`<button class="opt ${pr===i?(i===p.built.correct?'right':'wrong'):''} ${pr!=null&&i===p.built.correct?'right':''}" data-pr="${i}" aria-label="Opción ${i+1}"><span class="k">${i+1}</span>${cellSVG(o)}</button>`).join('')}</div>`;
+  }else if(s.kind==='series'){
+    body=`<div class="seq">${p.seq.join(', ')}, <span class="q">?</span></div>
+      <div class="row" style="justify-content:center"><input id="prin" class="answer-in" inputmode="numeric" autocomplete="off" aria-label="Tu respuesta" value="${pr!=null?esc(pr):''}"><button class="btn" id="prchk">Comprobar</button></div>`;
+  }else{
+    body=stemHTML(p.a)+`<div class="words">${p.opts.map((w,i)=>`<button class="word ${pr===w?(w===p.ans?'right':'wrong'):''} ${pr!=null&&w===p.ans?'right':''}" data-pr="${esc(w)}"><span class="k">${String.fromCharCode(65+i)}</span>${esc(w)}</button>`).join('')}</div>`;
+  }
+  let fb='';
+  if(pr!=null){
+    const ok=s.kind==='matrix'?pr===p.built.correct:s.kind==='series'?Number(pr)===p.ans:pr===p.ans;
+    fb=`<div class="feedback"><b>${ok?'Correcto.':'No es esa.'}</b> ${s.why}</div>`;
+  }
+  return `<div class="wrap stack-lg">
+    <div class="stack">
+      <span class="eyebrow">Parte ${S.sec+1} de ${SECTIONS.length} · ${s.items.length} preguntas · ${s.min} minutos</span>
+      <h1>${s.title}</h1>
+      <p class="muted" style="max-width:62ch">${s.how}</p>
+    </div>
+    <div class="panel stack">
+      <h3>Ejemplo de práctica <span class="muted" style="font-weight:400">(no cuenta)</span></h3>
+      ${body}${fb}
+    </div>
+    <div class="row"><button class="btn primary" id="start">Empezar la parte ${S.sec+1} · el reloj arranca</button></div>
+  </div>`;
+}
+
+function matrixHTML(g){
+  let h='<div class="matrix" role="img" aria-label="Tablero de 3 por 3 con la última casilla vacía">';
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)h+=(r===2&&c===2)?'<div class="cell q">?</div>':`<div class="cell">${cellSVG(g[r][c])}</div>`;
+  return h+'</div>';
+}
+function stemHTML(a){return `<p class="stem"><b>${esc(a[0])}</b> es a <b>${esc(a[1])}</b><br>como <b>${esc(a[2])}</b> es a <span class="blank">&nbsp;?&nbsp;</span></p>`}
+
+function viewTest(){
+  const s=SECTIONS[S.sec],it=s.items[S.idx],v=S.ans[it.id];
+  const answered=s.items.filter(x=>S.ans[x.id]!=null&&S.ans[x.id]!=='').length;
+  let body='';
+  if(s.kind==='matrix'){
+    body=matrixHTML(it.built.grid)+`<div class="opts">${it.built.opts.map((o,i)=>`<button class="opt ${v===i?'sel':''}" data-a="${i}" aria-label="Opción ${i+1}" aria-pressed="${v===i}"><span class="k">${i+1}</span>${cellSVG(o)}</button>`).join('')}</div>`;
+  }else if(s.kind==='series'){
+    body=`<div class="seq">${it.seq.join(', ')}, <span class="q">?</span></div>
+      <div class="row" style="justify-content:center"><input id="ain" class="answer-in" inputmode="numeric" autocomplete="off" aria-label="Tu respuesta" value="${v!=null?esc(v):''}"></div>
+      <p class="note" style="text-align:center">Escribe el número y pulsa Enter o Siguiente.</p>`;
+  }else{
+    body=stemHTML(it.a)+`<div class="words">${it.opts.map((w,i)=>`<button class="word ${v===w?'sel':''}" data-a="${esc(w)}" aria-pressed="${v===w}"><span class="k">${String.fromCharCode(65+i)}</span>${esc(w)}</button>`).join('')}</div>`;
+  }
+  const left=S.end-Date.now();
+  const last=S.idx===s.items.length-1;
+  const missing=s.items.length-answered;
+  return `<div class="bar"><div class="bar-in">
+      <div style="min-width:0"><div class="title">${s.title}</div><div class="count">Pregunta ${S.idx+1} / ${s.items.length} · Parte ${S.sec+1} de ${SECTIONS.length}</div></div>
+      <span class="spacer"></span><span class="timer ${left<60000?'low':''}" id="timer" aria-label="Tiempo restante">${fmt(left)}</span>
+    </div><div class="track"><div style="width:${answered/s.items.length*100}%"></div></div></div>
+    <div class="wrap stack-lg">
+      ${body}
+      <div class="row">
+        <button class="btn" id="prev" ${S.idx===0?'disabled':''}>Anterior</button>
+        <span class="spacer"></span>
+        ${last?'':`<button class="btn primary" id="next">Siguiente</button>`}
+        <button class="btn ${last?'primary':''}" id="end">Terminar parte</button>
+      </div>
+      ${S.confirm?`<div class="confirm"><p>${missing>0?`Te quedan <b>${missing}</b> preguntas sin responder y contarán como error.`:'Respondiste todas las preguntas.'} ¿Cerrar esta parte? No podrás volver a ella.</p><div class="row"><button class="btn primary" id="endok">Sí, cerrar la parte</button><button class="btn" id="endno">Seguir respondiendo</button></div></div>`:''}
+      <div class="dots" aria-label="Preguntas de esta parte">${s.items.map((x,i)=>`<button class="dot ${S.ans[x.id]!=null&&S.ans[x.id]!==''?'done':''} ${i===S.idx?'cur':''}" data-go="${i}" aria-label="Ir a la pregunta ${i+1}">${i+1}</button>`).join('')}</div>
+    </div>`;
+}
+
+function curveSVG(iq,lo,hi){
+  const x0=24,x1=576,y0=140,X=v=>x0+(Math.max(55,Math.min(145,v))-55)/90*(x1-x0),Y=v=>y0-Math.exp(-(((v-100)/15)**2)/2)*112;
+  let d='';for(let v=55;v<=145;v++)d+=(v===55?'M':'L')+f1(X(v))+','+f1(Y(v));
+  const ticks=[55,70,85,100,115,130,145];
+  return `<svg class="curve" viewBox="0 0 600 168" role="img" aria-label="Curva normal de CI con tu resultado marcado en ${iq}">
+    <rect x="${f1(X(lo))}" y="18" width="${f1(Math.max(2,X(hi)-X(lo)))}" height="${y0-18}" fill="var(--accent-soft)"/>
+    <path d="${d}L${x1},${y0}L${x0},${y0}Z" fill="var(--line)" opacity=".55"/>
+    <path d="${d}" fill="none" stroke="var(--muted)" stroke-width="2"/>
+    <line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" stroke="var(--muted)" stroke-width="1"/>
+    ${ticks.map(t=>`<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${y0}" y2="${y0+5}" stroke="var(--muted)"/><text class="axis" x="${f1(X(t))}" y="${y0+20}" text-anchor="middle">${t}</text>`).join('')}
+    <line x1="${f1(X(iq))}" x2="${f1(X(iq))}" y1="14" y2="${y0}" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="${f1(X(iq))}" cy="14" r="5" fill="var(--accent)"/>
+  </svg>`;
+}
+
+function viewResults(){
+  const R=score();
+  const iq=Math.round(100+15*R.est.theta), se=15*R.est.se;
+  const lo=Math.round(iq-1.96*se), hi=Math.round(iq+1.96*se);
+  const pct=phi(R.est.theta)*100;
+  const pctTxt=pct>99.5?'más del 99':pct<0.5?'menos del 1':Math.round(pct);
+  const ceiling=R.n===TOTAL_ITEMS, floor=R.n===0;
+  const usedTot=Object.values(S.used).reduce((a,b)=>a+b,0);
+  const rows=SECTIONS.map(s=>s.items.map((it,i)=>{
+    const v=S.ans[it.id];const ok=isCorrect(s,it);
+    const yours=v==null||v===''?'—':s.kind==='matrix'?'Opción '+(v+1):esc(v);
+    const right=s.kind==='matrix'?'Opción '+(it.built.correct+1):s.kind==='series'?it.ans:esc(it.ans);
+    const q=s.kind==='matrix'?'Matriz '+(i+1):s.kind==='series'?it.seq.join(', ')+', ?':esc(it.a[0]+' : '+it.a[1]+' :: '+it.a[2]+' : ?');
+    return `<tr><td>${q}</td><td>${yours}</td><td>${right}</td><td class="${ok?'ok':'ko'}">${ok?'✓':'✗'}</td></tr>`;
+  }).join('')).join('');
+  return `<div class="wrap stack-lg">
+    <div class="stack"><span class="eyebrow">Resultado</span><h1>Tu CI estimado</h1></div>
+    <div class="panel stack-lg">
+      <div class="score">
+        <div class="iq">${iq}</div>
+        <div class="stack" style="gap:8px">
+          <span><span class="chip">${label(iq)}</span></span>
+          <p>Con un 95&nbsp;% de confianza, tu CI está entre <b>${lo}</b> y <b>${hi}</b>.</p>
+          <p class="muted">Puntúas por encima de aproximadamente el ${pctTxt}&nbsp;% de la población adulta.</p>
+        </div>
+      </div>
+      ${curveSVG(iq,lo,hi)}
+      <div class="kv">
+        <div><span class="v">${R.n} / ${TOTAL_ITEMS}</span><span class="l">respuestas correctas</span></div>
+        <div><span class="v">${fmt(usedTot)}</span><span class="l">tiempo usado (min:seg)</span></div>
+        <div><span class="v">±${f1(1.96*se)}</span><span class="l">margen de error (puntos)</span></div>
+      </div>
+      ${ceiling?`<p class="feedback">Respondiste todo bien. Este test no tiene suficientes preguntas difíciles para medirte con precisión: tu CI podría ser más alto que ${iq}.</p>`:''}
+      ${floor?`<p class="feedback">No hubo respuestas correctas. Esto suele pasar cuando el test se hace con apuro o sin leer las instrucciones; el número no es interpretable.</p>`:''}
+    </div>
+
+    <div class="panel stack">
+      <h3>Por área</h3>
+      <div class="sub">
+        ${R.per.map(p=>{const v=Math.round(100+15*p.est.theta);const w=Math.max(2,Math.min(100,(v-55)/90*100));
+          return `<span class="name">${p.s.title} <span class="muted" style="font-weight:400">· ${p.s.sub}</span></span><span class="val">${v}</span>
+          <div class="meterwrap"><div class="meter" style="width:${w}%"></div></div>
+          <span class="detail">${p.n} de ${p.tot} correctas · margen ±${Math.round(1.96*15*p.est.se)} puntos</span>`}).join('')}
+      </div>
+      <p class="note">Cada área tiene pocas preguntas, así que su margen de error es mayor que el del CI total. La parte verbal también depende de tu vocabulario en español.</p>
+    </div>
+
+    <div class="panel stack">
+      <h3>Cómo leer el número</h3>
+      <p class="note">El CI se expresa en una escala con promedio 100 y desviación estándar 15. Cerca del 68&nbsp;% de las personas está entre 85 y 115, y alrededor del 95&nbsp;% entre 70 y 130. Las categorías (${label(iq).toLowerCase()} en tu caso) siguen los rangos descriptivos de las escalas de Wechsler.</p>
+      <p class="note">Tu puntuación se calcula con un modelo de teoría de respuesta al ítem de tres parámetros: acertar una pregunta difícil pesa más que acertar una fácil, y se descuenta la probabilidad de acertar por azar en las preguntas de opción múltiple.</p>
+    </div>
+
+    ${aboutBlock()}
+
+    <div class="panel"><details><summary>Ver todas tus respuestas</summary>
+      <div class="tablewrap" style="margin-top:12px"><table class="review"><thead><tr><th>Pregunta</th><th>Tu respuesta</th><th>Correcta</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    </details></div>
+
+    <div class="stack">
+      ${S.confirm?`<div class="confirm"><p>Si repites el test, ya conoces las preguntas y el resultado saldrá inflado. ¿Borrar este resultado y empezar de nuevo?</p><div class="row"><button class="btn primary" id="resetok">Sí, empezar de nuevo</button><button class="btn" id="endno">Cancelar</button></div></div>`:`<div class="row"><button class="btn" id="again">Repetir el test</button></div>`}
+    </div>
+  </div>`;
+}
+
+function render(){
+  if(S.phase==='test'&&S.end&&Date.now()>=S.end){finishSection();return}
+  app.innerHTML=S.phase==='intro'?viewIntro():S.phase==='secIntro'?viewSecIntro():S.phase==='test'?viewTest():viewResults();
+  bind();
+  if(S.phase==='test')startTick();
+}
+
+function bind(){
+  const $=id=>document.getElementById(id);
+  $('go')&&($('go').onclick=()=>{if(S.phase==='intro'){S.phase=S.end?'test':'secIntro';save();render()}});
+  $('reset')&&($('reset').onclick=()=>{S=fresh();save();render()});
+  $('start')&&($('start').onclick=startSection);
+  document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const s=SECTIONS[S.sec];S.pr=s.kind==='matrix'?Number(b.dataset.pr):b.dataset.pr;save();render()});
+  $('prchk')&&($('prchk').onclick=()=>{S.pr=$('prin').value.trim();save();render()});
+  $('prin')&&$('prin').addEventListener('keydown',e=>{if(e.key==='Enter'){S.pr=e.target.value.trim();save();render()}});
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const s=SECTIONS[S.sec];answer(s.kind==='matrix'?Number(b.dataset.a):b.dataset.a,true)});
+  const ain=$('ain');
+  if(ain){
+    ain.focus();
+    ain.addEventListener('input',e=>{S.ans[SECTIONS[S.sec].items[S.idx].id]=e.target.value.trim();save();
+      const s=SECTIONS[S.sec];document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('done',!!S.ans[s.items[i].id]))});
+    ain.addEventListener('keydown',e=>{if(e.key==='Enter'){const s=SECTIONS[S.sec];if(S.idx<s.items.length-1)go(S.idx+1);else{S.confirm=true;render()}}});
+  }
+  $('prev')&&($('prev').onclick=()=>go(S.idx-1));
+  $('next')&&($('next').onclick=()=>go(S.idx+1));
+  $('end')&&($('end').onclick=()=>{S.confirm=true;save();render()});
+  $('endok')&&($('endok').onclick=finishSection);
+  $('endno')&&($('endno').onclick=()=>{S.confirm=false;save();render()});
+  $('again')&&($('again').onclick=()=>{S.confirm=true;render()});
+  $('resetok')&&($('resetok').onclick=()=>{S=fresh();save();render();window.scrollTo(0,0)});
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(Number(b.dataset.go)));
+}
+
+document.addEventListener('keydown',e=>{
+  if(S.phase!=='test'||e.target.tagName==='INPUT')return;
+  const s=SECTIONS[S.sec];
+  if(s.kind==='matrix'&&/^[1-8]$/.test(e.key))answer(Number(e.key)-1,true);
+  if(s.kind==='analogy'){const i='abcde'.indexOf(e.key.toLowerCase());if(i>=0)answer(s.items[S.idx].opts[i],true)}
+  if(e.key==='ArrowRight')go(S.idx+1);
+  if(e.key==='ArrowLeft')go(S.idx-1);
+});
+
+render();
+</script>
+
+</body>
+</html>
