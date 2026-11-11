@@ -133,12 +133,33 @@ details summary{cursor:pointer;font-weight:600}
 .ok{color:var(--good);font-weight:600} .ko{color:var(--bad);font-weight:600}
 .tablewrap{overflow-x:auto}
 .note{font-size:14px;color:var(--muted)}
+.credit{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.credit-in{max-width:760px;margin:0 auto;padding-block:18px 28px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.credit a,.share a{color:var(--accent);font-weight:600;text-decoration:none}
+.credit a:hover,.share a:hover{text-decoration:underline}
+.share{border:2px solid var(--accent)}
+.share-text{font-family:var(--f-display);font-size:19px;font-weight:500}
+a.btn{text-decoration:none;display:inline-block}
+.copied{font-size:14px;color:var(--good);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div id="app"></div>
+<footer class="credit"><div class="credit-in">
+  <span>Creado por <a href="https://github.com/bezurbriggenGH" target="_blank" rel="noopener">bezurbriggenGH</a></span>
+  <a href="https://github.com/bezurbriggenGH/test-ci" target="_blank" rel="noopener">Ver el código en GitHub ★</a>
+</div></footer>
 
 <script>
+/* ---------- config ---------- */
+const SITE='https://bezurbriggengh.github.io/test-ci/';
+const REPO='https://github.com/bezurbriggenGH/test-ci';
+const GOATCOUNTER=''; // código de tu cuenta de goatcounter.com (lo que va antes de .goatcounter.com)
+if(GOATCOUNTER){const g=document.createElement('script');g.async=true;g.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;g.src='https://gc.zgo.at/count.js';document.head.appendChild(g)}
+function track(path,title){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path,title,event:true})}catch(e){}}
+let lastIQ=null;
+
 /* ---------- figure drawing ---------- */
 const SZ={s:0.55,m:0.78,l:1};
 const BASE={1:30,2:17,3:16,4:16,5:12.5};
@@ -340,6 +361,11 @@ function finishSection(){
   S.used[s.id]=Math.min(s.min*60000,Date.now()-(S.startAt||Date.now()));
   S.sec++;S.idx=0;S.confirm=false;S.pr=null;S.end=null;
   S.phase=S.sec>=SECTIONS.length?'results':'secIntro';
+  if(S.phase==='results'){
+    track('test-completado','Test completado');
+    const iq=Math.round(100+15*score().est.theta),lo=Math.floor(iq/10)*10;
+    track(`resultado-ci-${lo}-${lo+9}`,`Resultado: CI ${lo}–${lo+9}`);
+  }else track(`parte-${S.sec}-terminada`,`Parte ${S.sec} terminada`);
   save();render();window.scrollTo(0,0);
 }
 function go(i){const s=SECTIONS[S.sec];S.idx=Math.max(0,Math.min(s.items.length-1,i));S.confirm=false;save();render()}
@@ -486,6 +512,7 @@ function curveSVG(iq,lo,hi){
 function viewResults(){
   const R=score();
   const iq=Math.round(100+15*R.est.theta), se=15*R.est.se;
+  lastIQ=iq;
   const lo=Math.round(iq-1.96*se), hi=Math.round(iq+1.96*se);
   const pct=phi(R.est.theta)*100;
   const pctTxt=pct>99.5?'más del 99':pct<0.5?'menos del 1':Math.round(pct);
@@ -519,6 +546,18 @@ function viewResults(){
       ${floor?`<p class="feedback">No hubo respuestas correctas. Esto suele pasar cuando el test se hace con apuro o sin leer las instrucciones; el número no es interpretable.</p>`:''}
     </div>
 
+    <div class="panel stack share">
+      <h3>Desafía a tus amigos</h3>
+      <p class="share-text">${esc(shareText(iq))}</p>
+      <div class="row">
+        <button class="btn primary" id="share">Compartir resultado</button>
+        <a class="btn" href="https://wa.me/?text=${encodeURIComponent(shareText(iq)+' '+SITE)}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(iq))}&url=${encodeURIComponent(SITE)}" target="_blank" rel="noopener">X</a>
+        <span class="copied" id="copied" hidden>Copiado. Pégalo donde quieras.</span>
+      </div>
+      <p class="note">¿Te gustó el test? <a href="${REPO}" target="_blank" rel="noopener">Dale una estrella en GitHub ★</a></p>
+    </div>
+
     <div class="panel stack">
       <h3>Por área</h3>
       <div class="sub">
@@ -548,6 +587,17 @@ function viewResults(){
   </div>`;
 }
 
+function shareText(iq){return `Saqué ${iq} en la Escala de Razonamiento General. ¿Cuánto sacas tú?`}
+async function doShare(){
+  const text=shareText(lastIQ);
+  if(navigator.share){try{await navigator.share({title:'Escala de Razonamiento General',text,url:SITE});track('compartido','Resultado compartido');return}catch(e){if(e&&e.name==='AbortError')return}}
+  const full=text+' '+SITE;
+  try{await navigator.clipboard.writeText(full)}catch(e){
+    const t=document.createElement('textarea');t.value=full;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove();
+  }
+  const c=document.getElementById('copied');if(c)c.hidden=false;
+  track('compartido','Resultado compartido');
+}
 function render(){
   if(S.phase==='test'&&S.end&&Date.now()>=S.end){finishSection();return}
   app.innerHTML=S.phase==='intro'?viewIntro():S.phase==='secIntro'?viewSecIntro():S.phase==='test'?viewTest():viewResults();
@@ -576,6 +626,7 @@ function bind(){
   $('end')&&($('end').onclick=()=>{S.confirm=true;save();render()});
   $('endok')&&($('endok').onclick=finishSection);
   $('endno')&&($('endno').onclick=()=>{S.confirm=false;save();render()});
+  $('share')&&($('share').onclick=doShare);
   $('again')&&($('again').onclick=()=>{S.confirm=true;render()});
   $('resetok')&&($('resetok').onclick=()=>{S=fresh();save();render();window.scrollTo(0,0)});
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(Number(b.dataset.go)));
