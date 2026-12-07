@@ -10,6 +10,10 @@ Test de CI de 47 preguntas en tres partes con tiempo límite:
 
 **Jugar:** https://bezurbriggengh.github.io/test-ci/
 
+| Inicio | Pregunta de matrices |
+|---|---|
+| <img src="docs/capturas/inicio.png" alt="Pantalla de inicio del test"> | <img src="docs/capturas/pregunta.png" alt="Pregunta de la parte de matrices con reloj"> |
+
 ## Cómo puntúa
 
 Usa un modelo de teoría de respuesta al ítem de tres parámetros (3PL) con estimación EAP. Las preguntas difíciles pesan más que las fáciles y se descuenta el acierto por azar. El resultado se expresa en la escala de CI (media 100, desviación estándar 15), con un intervalo de confianza del 95 %.
